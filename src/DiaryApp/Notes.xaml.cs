@@ -21,21 +21,21 @@ public partial class Notes : ContentPage
     // ---------- Page lifecycle ----------
 
     // Runs every time the page is shown (tab pages aren't rebuilt, so the loading goes here)
-    protected override void OnAppearing()
+    // async void is allowed here because we may ask the user a question (the welcome box)
+    protected override async void OnAppearing()
     {
         base.OnAppearing();   // always first
-#if DEBUG
-        // Test data only: if the folder is empty, save the sample notes
-        if (_storage.LoadAll().Count == 0)
-        {
-            foreach (var note in SampleNotes())
-            {
-                _storage.Save(note);
-            }
-        }
-#endif
 
-        // The Singel read from disk, after any seeding, so it sees the saved notes
+        // First launch: offer example notes, BEFORE loading, so the list sees them
+        if (!FirstRun.IntroSeen)
+        {
+            if (_storage.LoadAll().Count == 0)
+                await FirstRun.ShowWelcomeAsync(this, _storage);   // empty diary: offer the examples
+            else
+                FirstRun.MarkSeen();   // someone who already has notes doesn't need the question
+        }
+
+        // One read from disk, after any seeding, so it sees the saved notes
         _allNotes = _storage.LoadAll();
         ShowNotes("");   // an empty search shows everything, sorted
     }
@@ -86,18 +86,4 @@ private async void OnAddClicked(object? sender, EventArgs e)
         NotesList.ItemsSource = results;                // the list shows these notes
         StatusLabel.Text = $"{results.Count} notes";    // the count matches what's shown
     }
-
-    // ---------- Sample data (used only in debug builds) ----------
-
-    private static Note N(string title, Mood mood, int year, int month, int day) =>
-        new Note { Title = title, Mood = mood, Date = new DateOnly(year, month, day) };
-
-    private static List<Note> SampleNotes() => new()
-    {
-        N("Hill route",  Mood.Happy,   2026, 10, 28),
-        N("Flat route",  Mood.Neutral, 2026, 10, 28),
-        N("Pool swim",   Mood.Happy,   2026, 10, 27),
-        N("Sad day",     Mood.Sad,     2026, 10, 27),
-        N("Hill sprint", Mood.Happy,   2026, 10, 26),
-    };
 }

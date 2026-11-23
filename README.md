@@ -4,8 +4,8 @@ Honour Stage project (Real)
 
 ### Approach
 
-The app's logic (parsing notes, building file names, searching, saving and loading, resolving links) lives in a
-plain .NET library, `DiaryApp.Core`. The phone app (`DiaryApp`) and the test project (`DiaryApp.Tests`) both use it.
+The app's logic (parsing notes, building file names, searching, saving and loading, resolving links, example
+notes, and building and laying out the graph) lives in a plain .NET library, `DiaryApp.Core`. The phone app (`DiaryApp`) and the test project (`DiaryApp.Tests`) both use it.
 Keeping the logic out of the Android project means the tests run on a laptop in about two seconds, with no
 phone or emulator involved.
 
@@ -144,6 +144,71 @@ temporary folder, runs the rename, then loads the note back from disk.
 | No mentions | Returns 0 |
 | Does not rewrite unchanged notes | The file's last-modified time is the same afterwards (nothing was saved) |
 
+#### Example notes (`ExampleNotesTests`)
+
+On a first launch with an empty diary the app offers eight example notes (so the graph has something to show).
+Every example title starts with a fixed prefix (`Eg `), so the examples can be removed later without ever
+touching a note the user wrote.
+
+| Test | What is checked |
+|---|---|
+| Seed into an empty folder | Eight notes are added and eight are on disk |
+| Seed twice | The second call adds 0 and there are still eight (nothing is duplicated) |
+| Title already taken | A real note with an example's title is skipped and keeps its own text |
+| Remove examples | Only the eight examples go; a real note called `Gym` survives |
+| Nothing to remove | Returns 0 and leaves real notes alone |
+| Links inside the examples | Every `[[link]]` in the examples resolves to another example note (this catches a mistyped title or prefix) |
+
+#### Graph data (`GraphBuilderTests`)
+
+Checks `GraphBuilder`, which decides what is in the graph (not where it goes).
+
+- **Overview:** one node per mood, in the order the moods are declared, even when a mood has no notes; each node
+  holds its note count; there are no lines, because a note only has one mood.
+- **Mood view:** the hub, its notes, and notes linked from them as outer nodes. A missing link is ignored and
+  never creates a note; a note linked from two places is still one node; links between notes of the same mood
+  work; capitals and `|alias` text in a link are handled; a note linking to itself is ignored; links are followed
+  one level only; two notes that link to each other make one line, not two.
+- **Exercise names** (`ExerciseKey`): `Run`, `RUN` and ` run ` count as the same exercise.
+
+#### Graph layout (`GraphLayoutTests`, `GraphLayoutMoodViewTests`)
+
+Checks `GraphLayout`, which works out positions and sizes from plain numbers, so no phone is needed.
+
+| Test | What is checked |
+|---|---|
+| Overview slots | The moods are spaced evenly across the width, centred vertically |
+| Overview sizes | The busiest mood is the biggest; an empty mood gets the smallest size; no circle is bigger than its slot |
+| Not measured yet | A width or height of 0 changes nothing and does not crash |
+| Hub in the centre | In the mood view the hub is at the middle of the screen |
+| Stays on screen | Every circle, whole, fits inside the screen, with and without linked outer notes |
+| Ring spacing | Every note on the ring is the same distance from the hub |
+| Outer notes | A linked note sits further out than the ring |
+
+#### Tapping (`GraphHitTests`)
+
+Checks `GraphLayout.FindNodeAt`, which says which circle is under a finger.
+
+| Test | What is checked |
+|---|---|
+| Centre of a node | Returns that node |
+| Empty space | Returns nothing (null) |
+| The edge | One unit inside the circle is a hit; one unit outside is a miss |
+| Overlap | When circles overlap, the one whose centre is nearest the tap wins |
+
+#### Bubble size (`GraphScaleTests`)
+
+The layout takes a size setting (`nodeScale`, 1 means as designed). It is kept between 0.5 and 1.6 so a bad
+value can never push a circle off the screen.
+
+| Test | What is checked |
+|---|---|
+| Bigger setting | A scale of 1.5 gives a bigger busiest circle than 1 |
+| Too big | A scale of 5 gives the same sizes as 1.6 |
+| Too small | A scale of 0.1 gives the same sizes as 0.5, and circles never vanish |
+| Mood view hub | The hub is bigger at 1.6 than at 1 |
+| Largest setting, mood view | At 1.6 every circle still fits on a 400 x 800 screen |
+
 ### Worked example: red, then green
 
 The first parser test failed on its first run, which was expected because the `exercise` and `date` cases had
@@ -165,6 +230,8 @@ one check revealed the next.
 | 1 Nov 2026 | 36 | 36 | 0 |
 | 9 Nov 2026 (links added) | 43 | 43 | 0 |
 | 9 Nov 2026 (link renaming added) | 50 | 50 | 0 |
+| 13 Nov 2026 (graph data and layout added) | 72 | 72 | 0 |
+| 23 Nov 2026 (example notes, tap detection, mood view layout and bubble size added) | 98 | 98 | 0 |
 
 ### Manual tests on a phone
 
@@ -186,15 +253,28 @@ The app is installed over USB (`./run.sh`, which builds, installs and launches i
 | Tap a missing link | Tap `[[Swim]]` when no such note exists | A "Swim was created" message, then a new note opens and stays in the list | Passed |
 | Add link panel | Tap "Add link", type part of a title, tap a result | The list filters as you type; `[[Title]]` is inserted at the cursor | Passed |
 | Rename updates links | Rename a note that other notes link to | The links in those notes now use the new title, and keep any display text | Passed |
+| First launch welcome | Clear the app's data (`adb shell pm clear <app id>`), open the app | A "Welcome" box offers example notes; it does not appear again on the next launch | Passed |
+| Load example notes | Tap "Load examples" in the welcome box | Eight notes appear in the list and on the Graph tab | Passed |
+| Graph overview | Open the Graph tab | Three mood circles, each labelled with its note count | Passed |
+| Graph mood view | Tap the Happy circle | The Happy hub in the middle, its notes round it, lines to linked notes | Passed |
+| Links across moods | Look at the Happy view | Notes from other moods that Happy notes link to appear further out, in their own mood colour | Passed |
 
 ### Known gaps
 
-- `NoteLinks.FindLinks` (the method that lists the links in a note's text) has no unit test yet.
+- `NoteLinks.FindLinks` (the method that lists the links in a note's text) has no test of its own yet; it is only
+  used inside the example-notes link test.
 - Links match on the title ignoring capitals and spaces only. `[[run-5]]` does not find a note called `Run 5`,
   even though both give the same file name.
 - Screen layout and navigation are only checked by hand; there are no automated user interface tests.
 - Behaviour on Android's text sorting (the numeric ordering) was checked on the laptop; it should be spot-checked on
   the phone.
-- The Graph view is not built yet.
+- On the Graph, the Back button, tapping a note to open it, and rotating the phone have not been checked on the
+  phone yet, and neither has the rename fix on the phone (the call that updates links after a rename is now
+  enabled in the editor; before that the unit tests passed but the editor never called it).
+- The Graph cannot be moved or zoomed yet (panning and pinch are planned).
+- The bubble size is built into the layout and unit tested, but there is no setting for it yet: the Settings
+  page is still empty.
+- There is no way to delete a note in the app yet, so the "remove example notes" method has no button.
+- The example-notes tests create a temporary folder each but do not delete them afterwards.
 
 Coded by marksmith[run.sh](run.sh)

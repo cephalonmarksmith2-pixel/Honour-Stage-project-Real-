@@ -307,9 +307,10 @@ public partial class NoteEdit : ContentPage
         _storage.Save(_note);
 
         if (nameChanged)
-        {
-            _storage.Delete(_originalTitle);
-            _storage.UpdateLinksAfterRename(_originalTitle, _note.Title);   // remove the "//" from the comment
+		{	
+           _storage.Delete(_originalTitle);
+   		   // Rewrites [[Old]] to [[New]] in every other note, once, with the final title
+ 	       _storage.UpdateLinksAfterRename(_originalTitle, _note.Title);   
         }
 
         // The real file is safe, so the draft is no longer needed.
