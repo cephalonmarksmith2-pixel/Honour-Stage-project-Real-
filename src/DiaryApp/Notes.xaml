@@ -4,37 +4,59 @@
              x:Class="DiaryApp.Notes"
              Title="Notes">
 
+    <!-- The Select button in the top bar. A ToolbarItems block must be a DIRECT child of the page,
+         above the page content, never inside the Grid. -->
+    <ContentPage.ToolbarItems>
+        <ToolbarItem x:Name="SelectButton" Text="Select" Clicked="OnSelectClicked" />
+    </ContentPage.ToolbarItems>
+
+    <!-- Rows: 0 = search box, 1 = note count, 2 = the list (takes all the remaining space),
+               3 = the "Delete (n)" bar, hidden until Select is pressed (a hidden Auto row takes no space) -->
     <Grid>
-        <!-- Row 0: search bar (as tall as it needs)
-             Row 1: the "5 notes" text (as tall as it needs)
-             Row 2: the list, which takes all the remaining space (*) -->
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-<SearchBar Placeholder="Search notes..." Grid.Row="0" TextChanged="OnTextChanged" />
-        <Label x:Name="StatusLabel" Grid.Row="1" Margin="12,4" />
-       <CollectionView x:Name="NotesList" Grid.Row="2" SelectionMode="Single" SelectionChanged="OnNoteSelected">
+        <!-- Row 0: live search. Every change in the box runs OnTextChanged. -->
+        <SearchBar x:Name="SearchBox" Placeholder="Search notes..."
+                   TextChanged="OnTextChanged"
+                   Grid.Row="0" Margin="8,4" />
+
+        <!-- Row 1: "8 notes" (the code sets the text) -->
+        <Label x:Name="StatusLabel" Text="0 notes"
+               Grid.Row="1" Margin="16,0,16,4" />
+
+        <!-- Row 2: the list. Single = tap opens a note; the code switches it to Multiple in select mode. -->
+        <CollectionView x:Name="NotesList"
+                        SelectionMode="Single"
+                        SelectionChanged="OnNoteSelected"
+                        Grid.Row="2">
             <CollectionView.ItemTemplate>
                 <DataTemplate>
-                    <!-- This is the design of ONE row. A template can hold only one root element,
-                         so the three labels sit together inside a VerticalStackLayout -->
-                    <VerticalStackLayout Padding="12,8">
-                        <Label Text="{Binding Title}" FontSize="18" />
-                        <Label Text="{Binding Mood}" FontSize="12" />
-                        <Label Text="{Binding Date}" FontSize="12" />
+                    <!-- Each item is a Note, so these bind to its properties -->
+                    <VerticalStackLayout Padding="16,10" Spacing="2">
+                        <Label Text="{Binding Title}" FontSize="22" />
+                        <Label Text="{Binding Mood}" />
+                        <Label Text="{Binding Date}" />
                     </VerticalStackLayout>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
-<ImageButton Source="add.png"
-             SemanticProperties.Description="Add note"
-             Padding="5"
-             WidthRequest="48" HeightRequest="48" CornerRadius="24"
-             BackgroundColor="{StaticResource Primary}"
-             Grid.Row="2" HorizontalOptions="End" VerticalOptions="End" Margin="16"
-             Clicked="OnAddClicked" /> 
+
+        <!-- The add button floats over the bottom right of the list (same row, so it overlaps).
+             To use your own icon instead, swap this for an ImageButton with Source="your_icon.svg". -->
+        <Button Text="+" FontSize="28"
+                WidthRequest="60" HeightRequest="60" CornerRadius="30"
+                HorizontalOptions="End" VerticalOptions="End" Margin="20"
+                Clicked="OnAddClicked"
+                Grid.Row="2" />
+
+        <!-- Row 3: only visible in select mode. The code updates the number as notes are ticked. -->
+        <Button x:Name="DeleteSelectedButton" Text="Delete (0)" IsVisible="False"
+                Clicked="OnDeleteSelectedClicked"
+                Grid.Row="3" Margin="16,8" />
     </Grid>
 </ContentPage>

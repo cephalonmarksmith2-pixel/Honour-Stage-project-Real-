@@ -82,7 +82,7 @@ public partial class NoteEdit : ContentPage
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
-
+        if (_isDeleted) return;   // the note is gone: do not copy the boxes into it and commit it again
         if (_note == null) return;   // nothing was loaded, so there is nothing to save or delete
 
         // "Untouched" means nothing the user deliberately changed:
@@ -319,6 +319,26 @@ public partial class NoteEdit : ContentPage
         // The "original" is now exactly what we just saved. No UniqueTitle here,
         // because the file exists now and it would add " 2".
         _originalTitle = _note.Title;
+    }
+    private bool _isDeleted;   // true once deleted, so leaving the page does not save the note straight back
+
+    private async void OnDeleteClicked(object? sender, EventArgs e)
+    {
+        if (_note == null) return;
+
+        // The dialog returns true if "Delete" was pressed. Keep the answer, then stop if it was Cancel.
+        bool sure = await DisplayAlertAsync(
+            "Delete note?",
+            $"\"{_originalTitle}\" will be deleted. This cannot be undone.",
+            "Delete", "Cancel");
+        if (!sure) return;
+
+        _draftTimer?.Stop();                      // a pending countdown must not write a draft afterwards
+        _storage.Delete(_originalTitle);          // _originalTitle, not the title box: the box may hold an unsaved new name
+        _storage.DeleteDraft(_originalTitle);     // the draft goes too
+        _isDeleted = true;                        // OnDisappearing checks this, so the note is not saved straight back
+        IsNew = "";
+        await Shell.Current.GoToAsync("..");      // back to the list
     }
 
     // ---------- Small helpers ----------

@@ -86,6 +86,19 @@ public class NoteStorage
         File.Delete(path);
         return true;
     }
+    
+    // Deletes every note in the list, and any draft each one has.
+    // Returns how many notes were really deleted (a title that does not exist counts as 0).
+    public int DeleteMany(IEnumerable<string> titles)
+    {
+        int deleted = 0;
+        foreach (string title in titles)
+        {
+            if (Delete(title) == true) deleted ++;
+            DeleteDraft(title);
+        }
+        return deleted;
+    }
 
     // ---------- Titles ----------
 

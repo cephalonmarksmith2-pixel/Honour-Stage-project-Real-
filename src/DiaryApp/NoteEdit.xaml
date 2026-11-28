@@ -7,6 +7,7 @@
     <!-- The Save button in the page's top bar -->
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="Save" Clicked="OnSaveClicked" />
+        <ToolbarItem Text="Delete" Order="Secondary" Clicked="OnDeleteClicked" />
     </ContentPage.ToolbarItems>
 
     <Grid>

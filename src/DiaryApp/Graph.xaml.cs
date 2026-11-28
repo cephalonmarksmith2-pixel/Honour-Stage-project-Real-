@@ -31,24 +31,25 @@ public partial class Graph : ContentPage
     {
         var notes = _storage.LoadAll();
 
-        // Width and Height are doubles (and -1 before layout); the layout methods return early on <= 0
         float width = (float)GraphView.Width;
         float height = (float)GraphView.Height;
+        float scale = AppSettings.GraphScale;   // read once, so both views use the same setting
 
         if (_openMood is Mood mood)
         {
             _data = GraphBuilder.BuildMoodView(notes, mood);
-            GraphLayout.ApplyMoodView(_data, width, height);
+            GraphLayout.ApplyMoodView(_data, width, height, scale);
         }
         else
         {
             _data = GraphBuilder.BuildOverview(notes);
-            GraphLayout.ApplyOverview(_data, width, height);
+            GraphLayout.ApplyOverview(_data, width, height, scale);
         }
 
-        _drawable.Data = _data;                    // give the drawable the new picture
-        GraphView.Invalidate();                    // without this the screen would not repaint
-        BackButton.IsVisible = _openMood != null;  // only needed when a mood is open
+        _drawable.Data = _data;
+        _drawable.TextScale = AppSettings.GraphTextScale;   // the text-size setting
+        GraphView.Invalidate();
+        BackButton.IsVisible = _openMood != null;
     }
 
     // A finger touched the graph

@@ -61,6 +61,11 @@ private async void OnAddClicked(object? sender, EventArgs e)
     // Runs when the user taps a note in the list
     private async void OnNoteSelected(object? sender, SelectionChangedEventArgs e)
     {
+        if (_selectMode)
+        {
+            DeleteSelectedButton.Text = $"Delete ({e.CurrentSelection.Count})";   // the live count of ticks
+            return;                                                               // do not open the editor
+        }
     // 1. Read the first selected item and treat it as a Note.
     //    "as Note" gives null if it isn't a Note, and FirstOrDefault gives null if the list is empty.
     var note = e.CurrentSelection.FirstOrDefault() as Note;
@@ -75,6 +80,46 @@ private async void OnAddClicked(object? sender, EventArgs e)
 
     // 4. Clear the selection, so tapping the same note again works
     NotesList.SelectedItem = null;
+    
+    }
+    
+    private bool _selectMode;
+
+    // Turns select mode on or off. Everything that changes with the mode lives here, in one place.
+    private void SetSelectMode(bool on)
+    {
+        // Untick everything BEFORE leaving Multiple mode, so no stale ticks carry over
+        if (!on)
+            NotesList.SelectedItems.Clear();
+
+        _selectMode = on;
+        NotesList.SelectionMode = on ? SelectionMode.Multiple : SelectionMode.Single;
+        SelectButton.Text = on ? "Cancel" : "Select";
+        DeleteSelectedButton.IsVisible = on;       // only shown while selecting
+        DeleteSelectedButton.Text = "Delete (0)";  // nothing is ticked yet
+    }
+
+// The toolbar button: flip the mode
+    private void OnSelectClicked(object? sender, EventArgs e) => SetSelectMode(!_selectMode);
+
+    private async void OnDeleteSelectedClicked(object? sender, EventArgs e)
+    {
+        // ToList() takes a COPY: the selection changes when the list reloads, and we are about to reload it
+        var chosen = NotesList.SelectedItems.OfType<Note>().ToList();
+        if (chosen.Count == 0) return;
+
+        string noun = chosen.Count == 1 ? "note" : "notes";   // "Delete 1 notes?" would look wrong
+        bool sure = await DisplayAlertAsync(
+            "Delete notes?",
+            $"Delete {chosen.Count} {noun}? This cannot be undone.",
+            "Delete", "Cancel");
+        if (!sure) return;
+
+        _storage.DeleteMany(chosen.Select(n => n.Title));
+
+        SetSelectMode(false);              // back to normal tapping
+        _allNotes = _storage.LoadAll();    // reload from disk, so the deleted notes disappear
+        ShowNotes("");                     // if your search box has a name, use its Text here instead of ""
     }
 
     // ---------- Helpers ----------

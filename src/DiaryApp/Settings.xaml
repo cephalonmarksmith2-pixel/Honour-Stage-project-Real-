@@ -3,10 +3,28 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="DiaryApp.Settings"
              Title="Settings">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to Settings"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-    </VerticalStackLayout>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+
+            <Label Text="Tutorial" FontSize="20" />
+            <Button Text="Show tutorial" Clicked="OnShowTutorialClicked" />
+            <Button Text="Load example notes" Clicked="OnLoadExamplesClicked" />
+            <Button Text="Remove example notes" Clicked="OnRemoveExamplesClicked" />
+
+            <Label Text="Graph" FontSize="20" Margin="0,16,0,0" />
+
+            <!-- The example: redrawn live as either slider moves -->
+            <GraphicsView x:Name="PreviewView" HeightRequest="150" />
+
+            <Label x:Name="ScaleLabel" Text="Bubble size: 1.0" />
+            <Slider x:Name="ScaleSlider" Minimum="0.6" Maximum="1.6" ValueChanged="OnScaleChanged" />
+
+            <Label x:Name="TextScaleLabel" Text="Text size: 1.0" />
+            <Slider x:Name="TextScaleSlider" Minimum="0.7" Maximum="1.5" ValueChanged="OnTextScaleChanged" />
+
+            <Button Text="Reset to defaults" Clicked="OnResetClicked" />
+
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

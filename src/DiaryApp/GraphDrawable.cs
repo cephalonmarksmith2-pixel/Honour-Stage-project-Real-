@@ -8,6 +8,9 @@ public class GraphDrawable : IDrawable
 {
     public GraphData? Data { get; set; }      // null until the page has something to show
 
+    // The text-size setting: 1 means as designed, 1.5 means 50% bigger. The Graph page sets it from Settings.
+    public float TextScale { get; set; } = 1f;
+
     // The GraphicsView calls this every time it needs to repaint
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
@@ -39,25 +42,34 @@ public class GraphDrawable : IDrawable
         // Then each node: a filled circle with its label
         foreach (var node in Data.Nodes)
         {
-            canvas.FillColor = MoodColour(node.Mood);
-            canvas.FillCircle(node.X, node.Y, node.Radius);
-
             // Mood nodes also show how many notes they hold
             string text = node.Kind == GraphNodeKind.Mood
                 ? $"{node.Label} ({node.Count})"
                 : node.Label;
 
-            canvas.FontColor = Colors.White;
-            canvas.FontSize = Math.Clamp(node.Radius * 0.35f, 9f, 18f);   // text scales with the circle
-            canvas.DrawString(text,
-                node.X - node.Radius, node.Y - node.Radius,   // a box exactly covering the circle
-                node.Radius * 2, node.Radius * 2,
-                HorizontalAlignment.Center, VerticalAlignment.Center);
+            DrawBubble(canvas, node.X, node.Y, node.Radius, MoodColour(node.Mood), text, TextScale);
         }
     }
 
+    // Draws ONE circle with its label. Public and static so the Settings preview can use the very same
+    // code: what you see in Settings is then exactly what the graph draws.
+    public static void DrawBubble(ICanvas canvas, float x, float y, float radius, Color colour, string text, float textScale)
+    {
+        canvas.FillColor = colour;
+        canvas.FillCircle(x, y, radius);
+
+        canvas.FontColor = Colors.White;
+        // The text scales with the circle (kept between 9 and 18), then the user's text setting is applied on top
+        canvas.FontSize = Math.Clamp(radius * 0.35f, 9f, 18f) * textScale;
+        canvas.DrawString(text,
+            x - radius, y - radius,                       // a box exactly covering the circle
+            radius * 2, radius * 2,
+            HorizontalAlignment.Center, VerticalAlignment.Center);
+    }
+
     // One colour per mood. A mood added to the enum later falls into the default until it is given its own.
-    private static Color MoodColour(Mood? mood) => mood switch
+    // Public so the Settings preview can use the same colours.
+    public static Color MoodColour(Mood? mood) => mood switch
     {
         Mood.Happy   => Colors.DarkOrange,
         Mood.Neutral => Colors.SlateGray,

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DiaryApp.Tests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+75a7721c8706116b6f4955cb9986e3ad2fc4bfe5")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7cd6408ce2a422b7cc51f4bf2cd36ba9954a8d85")]
 [assembly: System.Reflection.AssemblyProductAttribute("DiaryApp.Tests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DiaryApp.Tests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
